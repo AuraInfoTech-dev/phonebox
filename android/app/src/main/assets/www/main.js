@@ -2833,6 +2833,16 @@ window.onAndroidKey = (k) => {
   if (k === 'next') goPage(curPage + 1 >= pages.length ? 0 : curPage + 1, true);
   else if (k === 'prev') goPage(curPage - 1 < 0 ? pages.length - 1 : curPage - 1, true);
 };
+/** Called by the iOS shell's on-device snap and hand-gesture detection (no camera or audio data reaches this page).
+ *  'wake' brightens the panel; 'next' / 'prev' turn the page; 'run:<shortcut id>' runs a configured shortcut on the PC. */
+window.onNativeGesture = (g) => {
+  if (g === 'wake') { recordInteraction(); undim(); return; }
+  if (g === 'next' || g === 'prev') { undim(); window.onAndroidKey(g); return; }
+  if (typeof g === 'string' && g.startsWith('run:') && g.length > 4) {
+    recordInteraction(); undim(); haptic();
+    api('/run/' + encodeURIComponent(g.slice(4)), 'POST', 5000).catch(() => {});
+  }
+};
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     const noteEdit = document.querySelector('.note-edit');

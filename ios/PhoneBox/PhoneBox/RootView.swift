@@ -147,6 +147,13 @@ private struct ComputerOptionsView: View {
                 } footer: {
                     Text("Tap a computer to show it. When it hasn't answered for 30 seconds, PhoneBox shows another paired computer that answers, and goes back to yours once it answers again. Pair each operating system of a dual-boot PC once (Windows and macOS run separate agents), and the panel follows whichever is running.")
                 }
+                Section {
+                    NavigationLink(destination: GestureSettingsView()) {
+                        Label("Snap & hand gestures", systemImage: "hand.raised")
+                    }
+                } footer: {
+                    Text("Wake the panel with a finger snap and change pages with your hand. Detected on this iPhone only.")
+                }
                 Section("This computer") {
                     InfoRow("Name", value: computer.name)
                     InfoRow("Addresses", value: computer.hosts.joined(separator: ", "))

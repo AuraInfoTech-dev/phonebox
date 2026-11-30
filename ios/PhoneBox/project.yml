@@ -44,7 +44,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSCameraUsageDescription: PhoneBox scans the pairing QR code that your desktop agent shows.
+        NSCameraUsageDescription: PhoneBox scans the pairing QR code, and if you turn on hand gestures, tracks your hand on this iPhone. Video is never recorded or sent.
+        NSMicrophoneUsageDescription: If you turn on Snap to wake, PhoneBox listens for finger snaps on this iPhone. Audio is never recorded or sent.
         NSLocalNetworkUsageDescription: PhoneBox connects to your paired computer on the local network or Tailscale.
         ITSAppUsesNonExemptEncryption: false
     settings:

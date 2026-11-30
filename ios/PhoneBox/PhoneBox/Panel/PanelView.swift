@@ -96,6 +96,7 @@ struct PanelView: UIViewRepresentable {
             self.webView = webView
             usb.start()
             load(webView)
+            GestureController.shared.attach(webView)
             return webView
         }
 
@@ -109,6 +110,7 @@ struct PanelView: UIViewRepresentable {
         func shutdown() {
             if let resumeObserver { NotificationCenter.default.removeObserver(resumeObserver) }
             resumeObserver = nil
+            if let webView { GestureController.shared.detach(webView) }
             usb.stop()
             client.invalidate()
             webView?.stopLoading()
