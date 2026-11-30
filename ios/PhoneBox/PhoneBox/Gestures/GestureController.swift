@@ -36,6 +36,8 @@ final class GestureController: ObservableObject {
         UIDevice.current.beginGeneratingDeviceOrientationNotifications()
         observers.append(center.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.hands.updateOrientation()
+            // the screen finishes rotating after the device reports it: read it again once it has
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self?.hands.updateOrientation() }
         })
         // Another app or a call took the microphone: start again when it is free.
         observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in

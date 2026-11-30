@@ -53,13 +53,14 @@ final class HandGestureDetector: NSObject, AVCaptureVideoDataOutputSampleBufferD
 
     /// Call when the device rotates, so left and right stay left and right.
     func updateOrientation() {
+        // The screen's own orientation: right even when the phone lies flat or has not reported a rotation yet.
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         let o: CGImagePropertyOrientation
-        switch UIDevice.current.orientation {
+        switch scene?.interfaceOrientation ?? .portrait {
         case .portraitUpsideDown: o = .rightMirrored
-        case .landscapeLeft: o = .downMirrored
-        case .landscapeRight: o = .upMirrored
-        case .portrait: o = .leftMirrored
-        default: return // face up/down or unknown: keep the last good one
+        case .landscapeRight: o = .downMirrored
+        case .landscapeLeft: o = .upMirrored
+        default: o = .leftMirrored
         }
         queue.async { [weak self] in self?.orientation = o }
     }
@@ -84,8 +85,8 @@ final class HandGestureDetector: NSObject, AVCaptureVideoDataOutputSampleBufferD
 
         // 15 fps is enough to see a swipe and keeps the phone cool on a 24/7 charger.
         if (try? camera.lockForConfiguration()) != nil {
-            camera.activeVideoMinFrameDuration = CMTime(value: 1, timescale: 15)
-            camera.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: 15)
+            camera.activeVideoMinFrameDuration = CMTime(value: 1, timescale: 24)
+            camera.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: 24)
             camera.unlockForConfiguration()
         }
         configured = true
@@ -107,7 +108,8 @@ final class HandGestureDetector: NSObject, AVCaptureVideoDataOutputSampleBufferD
               let hand = request.results?.first,
               let points = try? hand.recognizedPoints(.all)
         else {
-            resetTracking()
+            // A fast swipe blurs the hand for a frame or two: keep the trail, forget it only after 0.4 s.
+            if let last = trail.last, now - last.t > 0.4 { resetTracking() }
             return
         }
         analyse(points, at: now)
@@ -120,18 +122,18 @@ final class HandGestureDetector: NSObject, AVCaptureVideoDataOutputSampleBufferD
     }
 
     private func analyse(_ p: [VNHumanHandPoseObservation.JointName: VNRecognizedPoint], at now: TimeInterval) {
-        guard let wrist = point(p, .wrist), let middleMCP = point(p, .middleMCP) else { resetTracking(); return }
+        guard let wrist = point(p, .wrist), let middleMCP = point(p, .middleMCP) else { return }
         let handSize = hypot(middleMCP.x - wrist.x, middleMCP.y - wrist.y)
         guard handSize > 0.04 else { resetTracking(); return } // too far away or a misdetection
         guard now >= cooldownUntil else { return }
 
         // Swipe: the palm centre travels sideways fast.
         trail.append(Sample(t: now, x: middleMCP.x, y: middleMCP.y))
-        trail.removeAll { now - $0.t > 0.5 }
+        trail.removeAll { now - $0.t > 0.7 }
         if let first = trail.first {
             let dx = middleMCP.x - first.x
             let dy = middleMCP.y - first.y
-            if abs(dx) > 0.22, abs(dy) < abs(dx) * 0.6, now - first.t > 0.08 {
+            if abs(dx) > 0.16, abs(dy) < abs(dx) * 0.8, now - first.t > 0.08 {
                 fire(dx < 0 ? .swipeLeft : .swipeRight, at: now)
                 return
             }
